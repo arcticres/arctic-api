@@ -6,14 +6,16 @@ use Arctic\Model;
 
 /**
  * Class EmailAddress
- * @property int $personid
- * @property int $id
- * @property string $type
- * @property bool $isprimary
- * @property string $emailaddress
+ * An email address of a person.
+ * @property-read int $personid
+ * @property-read int $id
+ * @property string $type For example `Home` or `Work`. Required.
+ * @property bool $isprimary Always true when it is the person's only email address.
+ * @property string $emailaddress Required.
  * @property bool $subscribetoemaillist
- * @property string $createdon
- * @property string $modifiedon
+ * @property-read string $createdon Date and time in the installation's time zone.
+ * @property-read string $modifiedon Date and time in the installation's time zone.
+ * @property-read bool $deleted
  */
 class EmailAddress extends Model
 {

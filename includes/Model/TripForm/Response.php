@@ -6,13 +6,14 @@ use Arctic\Model;
 
 /**
  * Class Response
- * @property int $businessgroupid
- * @property int $triptripformid
- * @property int $tripformformid
- * @property int $id
- * @property int $tripid
- * @property int $personid
- * @property DateTime $time
+ * A completed trip form. The answers appear as extra fields, named after the outfitter's form fields.
+ * @property-read int $id
+ * @property-read int $businessgroupid
+ * @property-read int $triptripformid
+ * @property-read int $tripformformid
+ * @property-read int $tripid
+ * @property-read int $personid
+ * @property-read string $time Date and time in the installation's time zone.
  * @property \Arctic\Model\Trip\Trip $trip
  * @property \Arctic\Model\BusinessGroup $businessgroup
  * @property \Arctic\Model\Person\Person $person

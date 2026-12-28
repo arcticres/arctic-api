@@ -6,7 +6,7 @@ class Apc implements Cache
 {
     private $_prefix = '';
 
-    public function initiate( array $config=null ) {
+    public function initiate( ?array $config=null ) {
         if ($config && isset($config['prefix'])) {
             $this->_prefix = $config['prefix'] . '::';
         }
@@ -38,7 +38,7 @@ class Apc implements Cache
         apc_delete($this->_prefix . $key);
     }
 
-    public static function isViableDefaultCacheType(array $config=null) {
+    public static function isViableDefaultCacheType(?array $config=null) {
         return function_exists('apc_add');
     }
 }

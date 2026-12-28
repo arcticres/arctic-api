@@ -6,13 +6,14 @@ use Arctic\Model;
 
 /**
  * Class Response
- * @property int $businessgroupid
- * @property int $evaluationid
- * @property int $id
- * @property int $personid
- * @property int $activityid
- * @property string $useragent
- * @property \DateTime $time
+ * A guest's answers to a post-trip evaluation. The answers appear as extra fields, named after the outfitter's questions.
+ * @property-read int $businessgroupid
+ * @property-read int $evaluationid
+ * @property-read int $id
+ * @property-read int $personid
+ * @property-read int $activityid
+ * @property-read string $useragent
+ * @property-read string $time Date and time in the installation's time zone.
  * @property \Arctic\Model\Activity\Activity $activity
  * @property \Arctic\Model\BusinessGroup $businessgroup
  * @property \Arctic\Model\Person\Person $person

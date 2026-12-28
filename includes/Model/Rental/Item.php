@@ -70,30 +70,34 @@ class _MethodAvailability extends Method
 
 /**
  * @class Item
- * @property int $businessgroupid
- * @property int $id
- * @property string $name
- * @property string $timeincrement
- * @property int $accountid
- * @property array $invoicesubitems
- * @property string $minimumduration
- * @property string $recoverytime
- * @property string $color
- * @property bool $orenable
- * @proeprty string $orname
- * @proeprty string $ordescription
- * @proeprty string $ordetails
- * @proeprty string $orimageid
- * @proeprty Time $orcutoff
- * @proeprty int $registrationformid
- * @proeprty int $registrationcutoffdays
- * @property int $inventoryitemid
- * @property string $createdon
- * @property string $modifiedon
- * @property bool $deleted
+ * Something the outfitter rents out. Outfitter custom fields appear as extra fields.
+ * @property-read int $businessgroupid
+ * @property-read int $id
+ * @property-read string $name
+ * @property-read string $timeincrement
+ * @property-read int $accountid
+ * @property-read array|null $invoicesubitems
+ * @property-read string $minimumduration Hours, minutes and seconds.
+ * @property-read string|null $maximumduration
+ * @property-read string $recoverytime Time kept free after each rental.
+ * @property-read string $color
+ * @property-read bool $orenable Whether it can be booked on the guest site.
+ * @property-read string $orname The name shown on the guest site.
+ * @property-read string $ordescription
+ * @property-read string $ordetails
+ * @property-read int $orimageid
+ * @property-read string $orcutoff
+ * @property-read int $registrationformid
+ * @property-read int $registrationcutoffdays
+ * @property-read int $inventoryitemid The inventory item that limits how many can be rented.
+ * @property-read string $currentquantity How many exist right now. A number as text.
+ * @property-read string $currentquantityavailable How many are free right now. A number as text.
+ * @property-read string $createdon Date and time in the installation's time zone.
+ * @property-read string $modifiedon Date and time in the installation's time zone.
+ * @property-read bool $deleted
+ * @property-read array|null $availability If you include `available_start` and `available_end` parameters with a request, these entries will be populated on load.
  * @property \Arctic\Model\BusinessGroup $businessgroup
  * @property PricingLevel[] $pricinglevels
- * @property array|null $availability If you include `available_start` and `available_end` parameters with a request, these entries will be populated on load.
  * @method array price($start, $end) Get an array of prices over the specified time period.
  * @method array availability($start=null, $end=null) Get an array of changes to the available quantity, due to either adjustments in the inventory or allocations.
  */

@@ -26,7 +26,7 @@ class Wrapper
 	 */
 	protected $_definition;
 
-	public function __construct($parent, Definition $definition, array $data=null) {
+	public function __construct($parent, Definition $definition, ?array $data=null) {
 		// potential memory leak issue
 		$this->_parent = $parent;
 
@@ -36,8 +36,10 @@ class Wrapper
 
 		// set data
 		if ($data) {
-			$this->_model = new $this->_model_class();
-			$this->_model->fillExistingData(isset($data['id']) ? $data['id'] : null, $data);
+			$model_class = $this->_model_class;
+			$id_field = $model_class::getIdField();
+			$this->_model = new $model_class();
+			$this->_model->fillExistingData(isset($data[$id_field]) ? $data[$id_field] : null, $data);
 			$this->_model->setParentReference($parent, $definition);
 			$this->_loaded = true;
 		}

@@ -1,3 +1,5 @@
 .idea
 examples/init.i.php
 
+tests/config.php
+examples/changelog_position.txt

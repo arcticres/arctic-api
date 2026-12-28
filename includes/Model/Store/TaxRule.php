@@ -6,11 +6,11 @@ use Arctic\Model;
 
 /**
  * Class TaxRule
- * @property int $id
- * @property string $filtertool
- * @property array $includetaxrates IDs of tax rates to include.
- * @property array $excludetaxrates IDs of tax rates to exclude.
- * @property int $order
+ * @property-read int $id
+ * @property-read string $filtertool
+ * @property-read array $includetaxrates Tax rate IDs.
+ * @property-read array $excludetaxrates Tax rate IDs.
+ * @property-read int $order
  */
 class TaxRule extends Model
 {

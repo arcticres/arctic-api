@@ -3,10 +3,11 @@
 namespace Arctic;
 
 /**
- * Class ArcticException
+ * Class Model
  * @method static static[] browse($start=0,$number=50)
  * @method static static[] query($query)
  * @method static static load($id)
+ * @method static array explain($query) Ask the API how it reads a query, without running it.
  * @method bool insert()
  * @method bool update()
  * @method bool delete()
@@ -46,13 +47,22 @@ class Model
 	}
 
 	/**
+	 * The name of the field that holds the ID of a record. Almost always `id`; reservations and rentals are
+	 * addressed by `activityid` instead.
+	 * @return string
+	 */
+	public static function getIdField() {
+		return 'id';
+	}
+
+	/**
 	 * @internal
 	 * @return string
 	 */
 	public static function getRelativeApiPath() {
 		if ( isset( self::$_relative_api_path ) ) {
 			$ret = self::$_relative_api_path;
-			self::$_relative_api_path = null;;
+			self::$_relative_api_path = null;
 			return $ret;
 		}
 
@@ -87,6 +97,8 @@ class Model
 				return new Method\Update();
 			case 'delete':
 				return new Method\Delete();
+			case 'explain':
+				return new Method\Explain();
 			default:
 				return false;
 		}
@@ -132,7 +144,7 @@ class Model
 	 * @param array $mapping
 	 * @param bool $embed_in_parent
 	 */
-	protected function _addSingleReference($name, $class, array $mapping=null, $embed_in_parent=false) {
+	protected function _addSingleReference($name, $class, ?array $mapping=null, $embed_in_parent=false) {
 		$this->_reference_definitions[ $name ] = new Reference\Definition(
 			Reference\Definition::TYPE_SINGLE ,
 			$name ,
@@ -150,7 +162,7 @@ class Model
 	 * @param string $sub_api_path
 	 * @param array $mapping
 	 */
-	protected function _addMultipleReference( $name , $class , $sub_api_path , array $mapping=null ) {
+	protected function _addMultipleReference( $name , $class , $sub_api_path , ?array $mapping=null ) {
 		$this->_reference_definitions[ $name ] = new Reference\Definition(
 			Reference\Definition::TYPE_MULTIPLE ,
 			$name ,
@@ -245,9 +257,10 @@ class Model
 	 * @throws \BadMethodCallException
 	 */
 	public function __call( $method , $arguments ) {
+		$method_name = $method;
 		$method = static::_mapMethod( $method );
 		if ( $method === false ) {
-			throw new \BadMethodCallException('Method does not exist: ' . $method . '.' );
+			throw new \BadMethodCallException('Method does not exist: ' . $method_name . '.' );
 		}
 
 		// pass self
@@ -268,9 +281,10 @@ class Model
 	 * @throws \BadMethodCallException
 	 */
 	public static function __callStatic( $method , $arguments ) {
+		$method_name = $method;
 		$method = static::_mapMethod( $method );
 		if ( $method === false ) {
-			throw new \BadMethodCallException('Method does not exist: ' . $method . '.' );
+			throw new \BadMethodCallException('Method does not exist: ' . $method_name . '.' );
 		}
 
 		// pass model class

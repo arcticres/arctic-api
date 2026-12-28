@@ -14,7 +14,7 @@ namespace Arctic;
  */
 class Api
 {
-	const VERSION = '2.0beta2';
+	const VERSION = '2.0.0';
 
 	const AUTH_TYPE_BASIC = 'basic';
 	const AUTH_TYPE_OAUTH = 'oauth';
@@ -58,6 +58,19 @@ class Api
 	 * @var int
 	 */
 	private $_last_status;
+
+	/**
+	 * Seconds the API asked us to wait on the last response (only set after a 429 usage limit response).
+	 * @var int|null
+	 */
+	private $_last_retry_after;
+
+	/**
+	 * Unix time after which the token held by this instance should be considered expired. Only known for tokens
+	 * fetched by this instance (not for tokens read from the cache or passed in the configuration).
+	 * @var int|null
+	 */
+	private $_token_expires_at;
 
 	/**
 	 * @var Cache\Manager
@@ -117,7 +130,7 @@ class Api
 	 * @param string $password
 	 * @param array $params
 	 */
-	public static function init( $installation_name , $username , $password , array $params=null ) {
+	public static function init( $installation_name , $username , $password , ?array $params=null ) {
 		// build initial configuration
 		$config = array(
 			'installation'  =>  $installation_name,
@@ -125,7 +138,8 @@ class Api
 			'password'      =>  $password
 		);
 
-		// merge in other parameters... acceptable parameters: client_id, client_secret, host, api_path, secure, timeout
+		// merge in other parameters... acceptable parameters: client_id, client_secret, host, api_path, secure, timeout,
+		// rate_limit_retries, rate_limit_max_wait
 		static $default_config = array(
 			'client_id'     =>  '',
 			'client_secret' =>  '',
@@ -135,7 +149,12 @@ class Api
 			'secure'        =>  true,
 			'errors'        =>  self::ERRORS_EXCEPTION,
 			'autoload'      =>  null,
-			'sign'          =>  null
+			'sign'          =>  null,
+			// when the API answers 429 (usage limit reached), wait the number of seconds it asks for and try again,
+			// up to this many times per request; 0 turns the waiting off
+			'rate_limit_retries'  =>  3,
+			// never wait longer than this many seconds for one retry; a longer wait raises Exception\RateLimited
+			'rate_limit_max_wait' =>  60
 		);
 
 		// insert parameters and default values
@@ -215,7 +234,20 @@ class Api
 
 		switch ( isset( $this->_config ) && isset( $this->_config[ 'errors' ] ) ? $this->_config[ 'errors' ] : self::ERRORS_EXCEPTION ) {
 			case self::ERRORS_EXCEPTION:
-				throw Exception::create($error_type, sprintf('%s: %s',$error_name,$error_description));
+				// the HTTP status, where the error came from a response
+				$status = 0;
+				if (Exception::TYPE_PARSE === $error_type || Exception::TYPE_SERVER === $error_type) {
+					$status = (int)$this->_last_status;
+				}
+				elseif (is_int($error_type) && 100 <= $error_type) {
+					$status = $error_type;
+				}
+
+				$exception = Exception::create($error_type, sprintf('%s: %s',$error_name,$error_description), $status);
+				if ($exception instanceof Exception\RateLimited) {
+					$exception->setRetryAfter($this->_last_retry_after);
+				}
+				throw $exception;
 			case self::ERRORS_ERROR:
 				trigger_error(sprintf('%s: %s',$error_name,$error_description),E_USER_ERROR);
 				break;
@@ -258,7 +290,7 @@ class Api
 		return $default;
 	}
 
-	private function _sendRequest( $url , $method=self::METHOD_GET , $body=null , array $headers=null ) {
+	private function _sendRequest( $url , $method=self::METHOD_GET , $body=null , ?array $headers=null ) {
 		$default_headers = array(
 			'Accept' => 'application/json'
 		);
@@ -288,59 +320,76 @@ class Api
 			}
 		}
 
-		$ch = curl_init($url);
-		curl_setopt($ch, CURLOPT_CUSTOMREQUEST, $method);
-		curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-		curl_setopt($ch, CURLOPT_HEADER, true);
-		curl_setopt($ch, CURLOPT_TIMEOUT, $this->_getConfig('timeout',10));
-		curl_setopt($ch, CURLOPT_USERAGENT, 'ArcticAPI/' . self::VERSION);
+		// a 429 (usage limit reached) is retried after the wait the API asks for
+		$rate_limit_retries = max(0, (int)$this->_getConfig('rate_limit_retries', 3));
+		$rate_limit_max_wait = max(0, (int)$this->_getConfig('rate_limit_max_wait', 60));
+		$rate_limit_attempt = 0;
 
-		// set headers
-		if ($headers) {
-			$request_headers = array();
-			foreach ($headers as $key => $val) {
-				$request_headers[] = sprintf('%s: %s', $key, $val);
-			}
-			curl_setopt($ch, CURLOPT_HTTPHEADER, $request_headers);
-		}
-
-		// add body
-		if ($body) {
-			// security safeguard
-			if ('@' === $body[0]) {
-				$this->raiseError('Bad Request', 'Invalid request body.');
-				return false;
-			}
-
-			curl_setopt($ch, CURLOPT_POSTFIELDS, $body);
-		}
-
-		// exec
-		$data = curl_exec($ch);
-
-		// curl error
-		if (false === $data) {
-			// get error
-			$error = curl_error($ch);
-
-			// close
-			curl_close($ch);
-
-			// raise error
-			$this->raiseError('Request Failed', 'Unable to connect: ' . $error . '.', Exception::TYPE_CONNECTION);
+		// security safeguard
+		if ($body && '@' === $body[0]) {
+			$this->raiseError('Bad Request', 'Invalid request body.');
 			return false;
 		}
 
-		// get status
-		$status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-		$header_size = curl_getinfo($ch, CURLINFO_HEADER_SIZE);
+		do {
+			$ch = curl_init($url);
+			curl_setopt($ch, CURLOPT_CUSTOMREQUEST, $method);
+			curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+			curl_setopt($ch, CURLOPT_HEADER, true);
+			curl_setopt($ch, CURLOPT_TIMEOUT, $this->_getConfig('timeout',10));
+			curl_setopt($ch, CURLOPT_USERAGENT, 'ArcticAPI/' . self::VERSION);
 
-		// close
-		curl_close($ch);
+			// set headers
+			if ($headers) {
+				$request_headers = array();
+				foreach ($headers as $key => $val) {
+					$request_headers[] = sprintf('%s: %s', $key, $val);
+				}
+				curl_setopt($ch, CURLOPT_HTTPHEADER, $request_headers);
+			}
 
-		// explode
-		$raw_headers = substr($data, 0, $header_size);
-		$raw_response = substr($data, $header_size);
+			// add body
+			if ($body) {
+				curl_setopt($ch, CURLOPT_POSTFIELDS, $body);
+			}
+
+			// exec
+			$data = curl_exec($ch);
+
+			// curl error
+			if (false === $data) {
+				// get error
+				$error = curl_error($ch);
+				unset($ch);
+
+				// raise error
+				$this->_last_status = null;
+				$this->raiseError('Request Failed', 'Unable to connect: ' . $error . '.', Exception::TYPE_CONNECTION);
+				return false;
+			}
+
+			// get status
+			$status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+			$header_size = curl_getinfo($ch, CURLINFO_HEADER_SIZE);
+			unset($ch);
+
+			// explode
+			$raw_headers = substr($data, 0, $header_size);
+			$raw_response = (string)substr($data, $header_size);
+
+			// usage limit reached? wait as long as the API asks, then try again
+			$this->_last_retry_after = null;
+			$wait_and_retry = false;
+			if (429 === $status) {
+				$this->_last_retry_after = self::_parseRetryAfter($raw_headers);
+				if ($rate_limit_attempt < $rate_limit_retries && $this->_last_retry_after <= $rate_limit_max_wait) {
+					$rate_limit_attempt++;
+					$wait_and_retry = true;
+					$this->_log($method . ' ' . $url, $body, $raw_headers . "\n\n" . $raw_response);
+					sleep($this->_last_retry_after);
+				}
+			}
+		} while ($wait_and_retry);
 
 		// log it
 		$this->_log($method . ' ' . $url, $body, $raw_headers . "\n\n" . $raw_response);
@@ -368,9 +417,9 @@ class Api
 				$this->_clearToken();
 			}
 
-			// non  JSON response? just raise the error here
-			if ('{' !== $raw_response[0] && '[' !== $raw_response[0]) {
-				$this->raiseError('Unexpected Response: '.  $status, $raw_response, Exception::TYPE_PARSE);
+			// non JSON response (an HTML error page, or nothing at all)? just raise the error here
+			if ('' === $raw_response || ('{' !== $raw_response[0] && '[' !== $raw_response[0])) {
+				$this->raiseError('Unexpected Response: '.  $status, self::_summarizeResponse($raw_response), 500 <= $status ? Exception::TYPE_SERVER : Exception::TYPE_PARSE);
 				return false;
 			}
 		}
@@ -385,10 +434,35 @@ class Api
 		return $parsed;
 	}
 
+	/**
+	 * Read the number of seconds to wait from a 429 response. The API always sends whole seconds.
+	 * @param string $raw_headers
+	 * @return int at least 1
+	 */
+	private static function _parseRetryAfter($raw_headers) {
+		if (preg_match('/^Retry-After:\s*(\d+)\s*$/mi', $raw_headers, $match)) {
+			return max(1, (int)$match[1]);
+		}
+		return 1;
+	}
+
+	/**
+	 * Shorten an unexpected (non JSON) response body, such as an HTML error page, for use in an error message.
+	 * @param string $raw_response
+	 * @return string
+	 */
+	private static function _summarizeResponse($raw_response) {
+		$text = preg_replace('#<(script|style)\b.*?</\1>#is', ' ', $raw_response);
+		$text = trim(preg_replace('/\s+/', ' ', strip_tags((string)$text)));
+		if (strlen($text) > 300) $text = substr($text, 0, 300) . '...';
+		return $text;
+	}
+
 	private function _clearToken() {
 		// clear internal token
 		$this->_token = null;
 		$this->_cached_token = false;
+		$this->_token_expires_at = null;
 
 		// get cache key
 		$cache = 'token::' . $this->_getConfig('username');
@@ -398,8 +472,15 @@ class Api
 	}
 
 	private function _getToken() {
-		// return token
-		if (isset($this->_token)) return $this->_token;
+		// return token, unless this instance fetched it and knows it has expired (matters to long running processes)
+		if (isset($this->_token)) {
+			if (isset($this->_token_expires_at) && time() >= $this->_token_expires_at) {
+				$this->_clearToken();
+			}
+			else {
+				return $this->_token;
+			}
+		}
 
 		// allow hard coded tokens
 		if ($token = $this->_getConfig('token')) {
@@ -436,6 +517,7 @@ class Api
 		if (is_array($response) && isset($response[ 'access_token'])) {
 			$this->_cached_token = false;
 			$this->_token = $response['access_token' ];
+			$this->_token_expires_at = isset($response['expires_in']) ? time() + max(0, (int)$response['expires_in'] - 30) : null;
 
 			// cache token
 			$this->getCacheManager()->set($cache, $this->_token, null, isset($response['expires_in']) ? (int)$response['expires_in'] : null);
@@ -454,14 +536,14 @@ class Api
 		return false;
 	}
 
-	public function sendRequest( $api_path , $method=self::METHOD_GET , $body=null , array $headers=null ) {
+	public function sendRequest( $api_path , $method=self::METHOD_GET , $body=null , ?array $headers=null ) {
 		// build url
 		$url = $this->_getConfig('host') . $this->_getConfig('api_path') . $api_path;
 
 		return $this->_sendRequest( $url , $method , $body , $headers );
 	}
 
-	public function sendAuthenticatedRequest( $api_path , $method=self::METHOD_GET , $body=null , array $headers=null ) {
+	public function sendAuthenticatedRequest( $api_path , $method=self::METHOD_GET , $body=null , ?array $headers=null ) {
 		// build url
 		$url = $this->_getConfig('host') . $this->_getConfig('api_path') . $api_path;
 		$headers = (array)$headers;
@@ -527,7 +609,7 @@ class Api
 
 	public function authenticateFromAuthorizationCode($code, $redirect_uri=null, $cache=true) {
 		if (self::AUTH_TYPE_OAUTH !== $this->_getConfig('auth_type')) {
-			$this->raiseError('Must be configured for OAuth authentication.');
+			$this->raiseError('Not Configured', 'Must be configured for OAuth authentication.');
 		}
 
 		// parameters for request
@@ -552,10 +634,11 @@ class Api
 				// store token
 				$this->_cached_token = false;
 				$this->_token = $response['access_token'];
+				$this->_token_expires_at = isset($response['expires_in']) ? time() + max(0, (int)$response['expires_in'] - 30) : null;
 
-				// cache token
+				// cache token (under the same key that tokens are read from)
 				if ($cache) {
-					$this->getCacheManager()->set($cache, $this->_token, null, isset($response['expires_in']) ? (int)$response['expires_in'] : null);
+					$this->getCacheManager()->set('token::' . $this->_getConfig('username'), $this->_token, null, isset($response['expires_in']) ? (int)$response['expires_in'] : null);
 				}
 
 				return $response;
@@ -563,19 +646,19 @@ class Api
 
 			// authentication failure
 			if (isset($response['error'])) {
-				$this->raiseError('Authentication Failed', 'Response: ' . $response['error']);
+				$this->raiseError('Authentication Failed', 'Response: ' . $response['error'], Exception::TYPE_UNAUTHORIZED);
 				return false;
 			}
 		}
 
 		// unknown
-		$this->raiseError('Unknown Authentication Response', 'Response type: ' . gettype($response));
+		$this->raiseError('Unknown Authentication Response', 'Response type: ' . gettype($response), Exception::TYPE_PARSE);
 		return false;
 	}
 
 	public function buildAuthenticationLink($redirect_uri=null, $scope=null, $state=null) {
 		if (self::AUTH_TYPE_OAUTH !== $this->_getConfig('auth_type')) {
-			$this->raiseError('Must be configured for OAuth authentication.');
+			$this->raiseError('Not Configured', 'Must be configured for OAuth authentication.');
 		}
 
 		// build url

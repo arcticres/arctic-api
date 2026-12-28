@@ -25,17 +25,21 @@ class Browse extends Method
 	protected function _parseResponse( $response ) {
 		// add to cache
 		$ids = array();
+		$model_class = $this->_model_class;
+		$id_field = $model_class::getIdField();
 		foreach ( $response['entries'] as $arr ) {
-			if (!isset($arr['id'])) continue;
-			$ids[] = $arr['id'];
-			Api::getInstance()->getCacheManager()->set($arr['id'] . $this->_cache_each, $arr, $this->_model_class);
+			if (!isset($arr[$id_field])) continue;
+			$ids[] = $arr[$id_field];
+			Api::getInstance()->getCacheManager()->set($arr[$id_field] . $this->_cache_each, $arr, $this->_model_class);
 		}
 
-		// cache ids
-		// store api path for cache
-		$cache_val = $response;
-		$cache_val['entries'] = $ids;
-		Api::getInstance()->getCacheManager()->set($this->_cache_key, $cache_val, $this->_model_class);
+		// cache ids (only when every entry has an ID to look it up by)
+		if (count($ids) === count($response['entries'])) {
+			// store api path for cache
+			$cache_val = $response;
+			$cache_val['entries'] = $ids;
+			Api::getInstance()->getCacheManager()->set($this->_cache_key, $cache_val, $this->_model_class);
+		}
 
 		return new ModelSet( $this->_model_class , $response );
 	}

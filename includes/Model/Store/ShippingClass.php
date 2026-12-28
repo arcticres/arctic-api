@@ -6,13 +6,15 @@ use Arctic\Model;
 
 /**
  * Class ShippingClass
- * @property int $id
- * @property string $name
- * @property bool $canpickup
- * @property string $pickupfiltertool
- * @property string $createdon
- * @property string $modifiedon
- * @property bool $deleted
+ * @property-read int $id
+ * @property-read string $name
+ * @property-read bool $canpickup
+ * @property-read bool $pickupwithactivity
+ * @property-read bool $edelivery
+ * @property-read string $pickupfiltertool
+ * @property-read string $createdon Date and time in the installation's time zone.
+ * @property-read string $modifiedon Date and time in the installation's time zone.
+ * @property-read bool $deleted
  * @property ShippingMethod $methods[]
  */
 class ShippingClass extends Model

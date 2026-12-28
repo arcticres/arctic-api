@@ -5,20 +5,22 @@ use Arctic\Model;
 
 /**
  * Class Transaction
- * @property int $invoiceid
- * @property int $id
- * @property string $type
+ * A payment, credit or refund on an invoice.
+ * @property-read int $invoiceid
+ * @property-read int $id
+ * @property int $previoustransactionid
+ * @property string $type One of: payment, scheduled-payment, credit, refund, hold.
  * @property string $description
- * @property float $amount
- * @property string $referenceclass
- * @property int $referenceid
- * @property string $time
- * @property bool $isbatched
- * @property string|null $settled
- * @property int $batchid
- * @property string $createdon
- * @property string $modifiedon
- * @property int $createdbyuserid
+ * @property string $amount An amount as text with two decimal places, for example `25.00`.
+ * @property-read string $referenceclass How the payment was taken.
+ * @property-read int $referenceid
+ * @property string $time Date and time in the installation's time zone.
+ * @property-read bool $isbatched
+ * @property-read string|null $settled
+ * @property-read int $batchid
+ * @property-read string $createdon Date and time in the installation's time zone.
+ * @property-read string $modifiedon Date and time in the installation's time zone.
+ * @property-read bool $deleted
  */
 class Transaction extends Model
 {

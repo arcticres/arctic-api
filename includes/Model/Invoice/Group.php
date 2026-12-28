@@ -6,18 +6,23 @@ use Arctic\Model;
 
 /**
  * Class Group
+ * A group of items on an invoice, usually one booking.
  * @property int $businessgroupid
- * @property int $invoiceid
- * @property int $id
+ * @property-read int $invoiceid
+ * @property-read int $id
  * @property string $name
  * @property string $description
+ * @property string $paymentplan
+ * @property string $cancellationpolicy
+ * @property int $activityid The activity the group belongs to, or 0.
  * @property int $order
- * @property float $totalcost
- * @property string|null $activitystart
- * @property string|null $activityend
- * @property string|null $accrueon
- * @property string $createdon
- * @property string $modifiedon
+ * @property-read string $totalcost An amount as text with two decimal places, for example `25.00`.
+ * @property string|null $activitystart Date and time in the installation's time zone.
+ * @property string|null $activityend Date and time in the installation's time zone.
+ * @property string|null $accrueon A date.
+ * @property-read string $createdon Date and time in the installation's time zone.
+ * @property-read string $modifiedon Date and time in the installation's time zone.
+ * @property-read bool $deleted
  * @property Item[] $items
  */
 class Group extends Model
