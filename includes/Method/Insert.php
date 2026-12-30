@@ -29,11 +29,13 @@ class Insert extends Method
 		}
 
 		// fill data
-		$this->_model->fillExistingData( isset( $response[ 'id' ] ) ? $response[ 'id' ] : null , $response );
+		$model_class = $this->_model_class;
+		$id_field = $model_class::getIdField();
+		$this->_model->fillExistingData( isset( $response[ $id_field ] ) ? $response[ $id_field ] : null , $response );
 
 		// update cache if an ID was returned
-		if (isset($response['id'])) {
-			Api::getInstance()->getCacheManager()->set($response['id'], $response, $this->_model_class);
+		if (isset($response[$id_field])) {
+			Api::getInstance()->getCacheManager()->set($response[$id_field], $response, $this->_model_class);
 		}
 
 		// write references too

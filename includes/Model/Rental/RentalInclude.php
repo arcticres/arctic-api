@@ -6,16 +6,17 @@ use Arctic\Model;
 
 /**
  * @class RentalInclude
- * @property int $activityid
- * @property int $id
- * @property int $rentalitemid
- * @property int $rentalitempricinglevelid
- * @property int $inventoryallocationid
- * @property array $setinventoryallocationids
- * @property int $quantity
- * @property string $createdon
- * @property string $modifiedon
- * @property bool $deleted
+ * One rented item on a rental.
+ * @property-read int $activityid
+ * @property-read int $id
+ * @property-read int $rentalitemid The rental item.
+ * @property-read int $rentalitempricinglevelid
+ * @property-read int $inventoryallocationid The allocation that holds the inventory.
+ * @property-read array $setinventoryallocationids
+ * @property-read int $quantity
+ * @property-read string $createdon Date and time in the installation's time zone.
+ * @property-read string $modifiedon Date and time in the installation's time zone.
+ * @property-read bool $deleted
  * @property Rental $rental
  * @property Item $item
  */

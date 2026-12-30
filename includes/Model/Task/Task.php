@@ -6,17 +6,17 @@ use Arctic\Model;
 
 /**
  * Class Task
+ * A to-do item for staff. Outfitter custom fields appear as extra fields.
  * @property int $businessgroupid
- * @property int $id
+ * @property-read int $id
  * @property string $notes
- * @property int $assignedagentid
- * @property int $tripid
- * @property string|null $dueon
- * @property \DateTime $createdon
- * @property \DateTime $modifiedon
- * @property int $createdbyuserid
- * @property \DateTime|null $completedon
- * @property bool $deleted
+ * @property int $assignedpersonid The staff user it is assigned to, as a person ID. Must be a person who is a staff user. Use this field to assign.
+ * @property int $tripid The trip it relates to, or 0.
+ * @property string|null $dueon A date, `YYYY-MM-DD`.
+ * @property string|null $completedon When it was completed. Date and time in the installation's time zone.
+ * @property-read string $createdon Date and time in the installation's time zone.
+ * @property-read string $modifiedon Date and time in the installation's time zone.
+ * @property-read bool $deleted
  * @property \Arctic\Model\Trip\Trip $trip
  * @property \Arctic\Model\BusinessGroup $businessgroup
  */

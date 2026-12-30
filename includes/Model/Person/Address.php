@@ -6,19 +6,21 @@ use Arctic\Model;
 
 /**
  * Class Address
- * @property int $personid
- * @property int $id
- * @property string $type
+ * A postal address of a person. At least one address field is required.
+ * @property-read int $personid
+ * @property-read int $id
+ * @property string $type For example `Home`. Required.
  * @property bool $isprimary
  * @property string $address1
  * @property string $address2
  * @property string $city
  * @property string $state
  * @property string $postalcode
- * @property int $countryid
+ * @property int $countryid The ID of a country.
  * @property bool $subscribetomaillist
- * @property string $createdon
- * @property string $modifiedon
+ * @property-read string $createdon Date and time in the installation's time zone.
+ * @property-read string $modifiedon Date and time in the installation's time zone.
+ * @property-read bool $deleted
  * @property \Arctic\Model\Country $country
  */
 class Address extends Model

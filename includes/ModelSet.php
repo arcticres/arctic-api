@@ -31,19 +31,21 @@ class ModelSet implements \IteratorAggregate, \ArrayAccess, \Countable
 		foreach ( $response[ 'entries' ] as $arr ) {
 			/** @var Model $obj */
 			$obj = new $model_class();
-			$obj->fillExistingData( isset( $arr[ 'id' ] ) ? $arr[ 'id' ] : null , $arr );
+			$id_field = $model_class::getIdField();
+			$obj->fillExistingData( isset( $arr[ $id_field ] ) ? $arr[ $id_field ] : null , $arr );
 			$this->_data[] = $obj;
 		}
 	}
 
-	public function getIterator() {
+	public function getIterator(): \Traversable {
 		return new \ArrayIterator($this->_data);
 	}
 
-	public function offsetExists($offset) {
+	public function offsetExists($offset): bool {
 		return isset( $this->_data[ $offset ] );
 	}
 
+	#[\ReturnTypeWillChange]
 	public function offsetGet($offset) {
 		if ( isset( $this->_data[ $offset ] ) ) {
 			return $this->_data[ $offset ];
@@ -51,11 +53,11 @@ class ModelSet implements \IteratorAggregate, \ArrayAccess, \Countable
 		return null;
 	}
 
-	public function offsetSet($offset, $value) {
+	public function offsetSet($offset, $value): void {
 		Api::getInstance()->raiseError('Invalid Access','You can not write to model sets.');
 	}
 
-	public function offsetUnset($offset) {
+	public function offsetUnset($offset): void {
 		Api::getInstance()->raiseError('Invalid Access','You can not write to model sets.');
 	}
 
@@ -97,7 +99,7 @@ class ModelSet implements \IteratorAggregate, \ArrayAccess, \Countable
 		return $this->_total;
 	}
 
-	public function count() {
+	public function count(): int {
 		return count( $this->_data );
 	}
 

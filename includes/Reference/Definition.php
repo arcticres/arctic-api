@@ -22,7 +22,7 @@ class Definition
 	 * @param array $_mapping
 	 * @param bool $embed_in_parent
 	 */
-	public function __construct($_type, $_name,  $_model_class, $_sub_api_path=null, array $_mapping=null, $embed_in_parent=false) {
+	public function __construct($_type, $_name,  $_model_class, $_sub_api_path=null, ?array $_mapping=null, $embed_in_parent=false) {
 		$this->_mapping = $_mapping;
 		$this->_name = $_name;
 		$this->_model_class = $_model_class;

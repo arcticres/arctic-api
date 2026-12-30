@@ -6,12 +6,12 @@ use Arctic\Model;
 
 /**
  * Class TaxRate
- * @property int $id
- * @property string $name
- * @property float $rate
- * @property int $accountid
- * @property string $createdon
- * @property string $modifiedon
+ * @property-read int $id
+ * @property-read string $name
+ * @property-read string $rate The rate as text.
+ * @property-read int $accountid
+ * @property-read string $createdon Date and time in the installation's time zone.
+ * @property-read string $modifiedon Date and time in the installation's time zone.
  */
 class TaxRate extends Model
 {

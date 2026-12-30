@@ -25,7 +25,7 @@ class SetWrapper extends ModelSet
 	 */
 	protected $_definition;
 
-	public function __construct($parent, Definition $definition, array $data=null) {
+	public function __construct($parent, Definition $definition, ?array $data=null) {
 		parent::__construct( $definition->getModelClass() , array( 'entries' => array() ) );
 
 		// potential memory leak issue
@@ -55,7 +55,8 @@ class SetWrapper extends ModelSet
 
 				/** @var Model $obj */
 				$obj = new $class();
-				$obj->fillExistingData( isset( $entry[ 'id' ] ) ? $entry[ 'id' ] : null , $entry );
+				$id_field = $class::getIdField();
+				$obj->fillExistingData( isset( $entry[ $id_field ] ) ? $entry[ $id_field ] : null , $entry );
 				$entry = $obj;
 			}
 
@@ -103,9 +104,32 @@ class SetWrapper extends ModelSet
 			return true;
 		}
 
-		// TODO: potentially support mapping load? probably not worth it
+		// no sub-API path: find the entries with a query on the mapped column (e.g. the sub-activities of a group)
+		$mapping = $this->_definition->getMapping();
+		if (1 === count($mapping)) {
+			$foreign = reset($mapping);
+			$local = key($mapping);
 
-		Api::getInstance()->raiseError('Unable To Load','No sub-API path defined.');
+			// does not exist?
+			if (!$this->_parent->doesExist()) {
+				if (!isset($this->_data)) $this->_data = array();
+				return true;
+			}
+
+			// run query (every page of it)
+			$class = $this->_model_class;
+			$entries = array();
+			foreach (\Arctic\Iterator::query($class, sprintf('%s = %d', $foreign, $this->_parent->$local)) as $entry) {
+				$entries[] = $entry;
+			}
+
+			// store loaded data
+			$this->_setLoadedData($entries);
+
+			return true;
+		}
+
+		Api::getInstance()->raiseError('Unable To Load','No sub-API path or mapping defined.');
 		return false;
 	}
 
@@ -115,22 +139,23 @@ class SetWrapper extends ModelSet
 	}
 
 	/// OVERWRITE
-	public function getIterator() {
+	public function getIterator(): \Traversable {
 		if ( !$this->_assertLoad() ) return new \EmptyIterator();
 		return parent::getIterator();
 	}
 
-	public function offsetExists($offset) {
+	public function offsetExists($offset): bool {
 		if ( !$this->_assertLoad() ) return false;
 		return parent::offsetExists( $offset );
 	}
 
+	#[\ReturnTypeWillChange]
 	public function offsetGet($offset) {
 		if ( !$this->_assertLoad() ) return null;
 		return parent::offsetGet( $offset );
 	}
 
-	public function offsetSet($offset, $value) {
+	public function offsetSet($offset, $value): void {
 		if ( $offset !== null && isset( $this->_data[ $offset ] ) ) {
 			// no change needed
 			if ( $this->_data[ $offset ] === $value ) {
@@ -202,7 +227,7 @@ class SetWrapper extends ModelSet
 		return parent::getTotal();
 	}
 
-	public function count() {
+	public function count(): int {
 		if ( !$this->_assertLoad() ) return 0;
 		return parent::count();
 	}

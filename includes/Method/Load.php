@@ -43,10 +43,15 @@ class Load extends Method
 			Api::getInstance()->raiseError('No ID Specified','Load expects a valid object ID to fetch.');
 		}
 
-		// include special arguments in cache key
+		// include special arguments (such as `expand`) in the request and in the cache key
+		$query_string = '';
 		$last = count($arguments) - 1;
 		if (0 < $last && is_array($arguments[$last])) {
-			$this->_cache_key = $this->_id . '?' . http_build_query($arguments[$last]);
+			$query_string = http_build_query($arguments[$last]);
+		}
+
+		if ('' !== $query_string) {
+			$this->_cache_key = $this->_id . '?' . $query_string;
 		}
 		else {
 			$this->_cache_key = $this->_id;
@@ -60,6 +65,9 @@ class Load extends Method
 
 		// build uri
 		$uri = $api_path . '/' . urlencode( $this->_id );
+		if ('' !== $query_string) {
+			$uri .= '?' . $query_string;
+		}
 
 		return $this->_runRequest( $uri , $this->_method );
 	}

@@ -6,7 +6,7 @@ class Local implements Cache
 {
     private $_data;
 
-    public function initiate( array $config=null ) {
+    public function initiate( ?array $config=null ) {
         return true;
     }
 
@@ -37,7 +37,7 @@ class Local implements Cache
         unset($this->_data[$key]);
     }
 
-    public static function isViableDefaultCacheType(array $config=null) {
+    public static function isViableDefaultCacheType(?array $config=null) {
         return true;
     }
 }

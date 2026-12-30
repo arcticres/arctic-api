@@ -24,6 +24,11 @@ class Iterator implements \Iterator
 	protected $_number_per_page = 100;
 	protected $_pause;
 
+	/**
+	 * The most rows the API returns in one page.
+	 */
+	const MAX_NUMBER_PER_PAGE = 200;
+
 	protected function __construct($model_class, $function, ...$arguments) {
 		$this->_model_class = $model_class;
 		$this->_function = $function;
@@ -44,6 +49,12 @@ class Iterator implements \Iterator
 	 * @return Iterator
 	 */
 	public static function query($model_class, $query) {
+		// without a sort order the API does not promise the same order from one page to the next, so paging could
+		// skip or repeat records; sort by the ID unless the query already has a sort order
+		if (!preg_match('/\bORDER\s+BY\b/i', $query)) {
+			$query .= ' ORDER BY ' . $model_class::getIdField();
+		}
+
 		return new self($model_class, 'query', $query);
 	}
 
@@ -61,15 +72,19 @@ class Iterator implements \Iterator
 	 * @param int $number_per_page
 	 */
 	public function setNumberPerPage($number_per_page) {
-		$this->_number_per_page = $number_per_page;
+		// the API quietly falls back to 50 for values it does not accept, so keep to the range it does
+		$this->_number_per_page = max(1, min(self::MAX_NUMBER_PER_PAGE, (int)$number_per_page));
 	}
 
 	protected function _fetchNextResults() {
 		// is continuing pagination? or new pagination?
 		if (isset($this->_results)) {
 			$start = $this->_results->getStart();
-			$number = $this->_results->getNumber();
 			$total = $this->_results->getTotal();
+
+			// advance by the rows that actually came back: the API can return a different page size than was asked
+			// for (a query with a page size under 5 returns 50 rows)
+			$number = count($this->_results);
 
 			// don't bother fetching
 			if (($start + $number) >= $total) {
@@ -113,21 +128,23 @@ class Iterator implements \Iterator
 		return true;
 	}
 
+	#[\ReturnTypeWillChange]
 	public function current() {
 		return $this->_results[$this->_index_results];
 	}
 
-	public function next() {
+	public function next(): void {
 		// increment index
 		$this->_index_results++;
 		$this->_index_all++;
 	}
 
+	#[\ReturnTypeWillChange]
 	public function key() {
 		return $this->_index_all;
 	}
 
-	public function valid() {
+	public function valid(): bool {
 		// fetch results
 		if (null === $this->_index_results || $this->_index_results >= count($this->_results)) {
 			// fetch next results return false if there are no additional results
@@ -137,7 +154,7 @@ class Iterator implements \Iterator
 		return true;
 	}
 
-	public function rewind() {
+	public function rewind(): void {
 		$this->_results = null;
 		$this->_index_results = null;
 		$this->_index_all = 0;

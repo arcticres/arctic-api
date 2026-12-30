@@ -2,36 +2,26 @@
 
 namespace Arctic\Model\ActivityLog;
 
-use Arctic\Method\Method;
 use Arctic\Model;
 
 /**
  * Class Entry
- * Read only! Except for dismiss function.
- * @property int $businessgroupid
- * @property int|null $agentid
- * @property int $id
- * @property string $type
- * @property string $description
- * @property int $severity
- * @property bool $pending
- * @property \DateTime $time
- * @property \DateTime|null $dismissedon
- * @property string|null $dismissedbyagentid
+ * One line of the staff activity log.
+ * Read only!
+ * @property-read int|null $businessgroupid
+ * @property-read int $id
+ * @property-read string $type One or more type words separated by `;`.
+ * @property-read string $description What happened. Contains HTML links.
+ * @property-read int $severity -1 low, 0 standard, 1 high, 2 critical.
+ * @property-read bool $pending
+ * @property-read string $time Date and time in the installation's time zone.
+ * @property-read string|null $dismissedon
  * @property \Arctic\Model\BusinessGroup $businessgroup
- * @method dismiss()
  */
 class Entry extends Model
 {
 	public static function getApiPath() {
 		return 'activitylog';
-	}
-
-	protected static function _mapMethod( $method ) {
-		if ( $method === 'dismiss' ) {
-			return new Method( Method::TYPE_EXISTING_MODEL , 'DISMISS' );
-		}
-		return parent::_mapMethod( $method );
 	}
 
 	public function __construct() {

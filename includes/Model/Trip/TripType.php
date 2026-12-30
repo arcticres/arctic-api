@@ -32,36 +32,39 @@ class _MethodAvailability extends Method
 
 /**
  * Class TripType
- * @property int $businessgroupid
- * @property int $parenttripid
- * @property int $id
- * @property string $starttime
- * @property string $subtripstartoffset
- * @property string $name
- * @property string $shortname
- * @property string $color
- * @property int $openings
- * @property string $duration
- * @property int $registrationformid
- * @property bool $orenable
- * @property string $orname
- * @property string $ordescription
- * @property string $ordetails
- * @property int $orimageid
- * @property int $orminimumguests
- * @property string $orcutoff
- * @property int $registrationcutoffdays
- * @property bool $attachsameasparent
- * @property string $notes
- * @property int $accountid
- * @property int $paymentplanid
- * @property int $cancellationpolicyid
- * @property string $createdon
- * @property string $modifiedon
- * @property bool $deleted
+ * A kind of trip the outfitter runs. Trips are its departures.
+ * @property-read int $businessgroupid
+ * @property-read int $parenttripid
+ * @property-read int $id
+ * @property-read string|null $subtripstartoffset
+ * @property-read string|null $starttime The usual start time.
+ * @property-read string $name
+ * @property-read string $shortname
+ * @property-read string $color A hex colour.
+ * @property-read int $openings The number of places.
+ * @property-read string $duration Hours, minutes and seconds, for example `72:00:00`.
+ * @property-read int $registrationformid
+ * @property-read bool $orenable Whether it can be booked on the guest site.
+ * @property-read string $orname The name shown on the guest site.
+ * @property-read string $ordescription
+ * @property-read string $ordetails
+ * @property-read int $orimageid
+ * @property-read string $orcutoff How long before the start online booking closes, for example `0:00:00`.
+ * @property-read int $orminimumguests
+ * @property-read int $registrationcutoffdays
+ * @property-read bool $attachsameasparent
+ * @property-read string $notes
+ * @property-read int $accountid
+ * @property-read int $paymentplanid
+ * @property-read int $cancellationpolicyid
+ * @property-read array $keywords
+ * @property-read string $createdon Date and time in the installation's time zone.
+ * @property-read string $modifiedon Date and time in the installation's time zone.
+ * @property-read bool $deleted
  * @property \Arctic\Model\BusinessGroup $businessgroup
  * @property PricingLevel[] $pricinglevels
  * @property Component[] $components
+ * @property Fee[] $fees
  * @method array updateAvailability(array $data)
  */
 class TripType extends Model
@@ -76,6 +79,7 @@ class TripType extends Model
 		$this->_addSingleReference( 'businessgroup' , 'Arctic\Model\BusinessGroup' , array( 'businessgroupid' => 'id' ) );
 		$this->_addMultipleReference('pricinglevels', __NAMESPACE__ . '\PricingLevel' , 'pricinglevel' );
 		$this->_addMultipleReference('components', __NAMESPACE__ . '\Component' , 'component' );
+		$this->_addMultipleReference('fees', __NAMESPACE__ . '\Fee' , 'fee' );
 	}
 
 	protected static function _mapMethod($method) {

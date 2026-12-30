@@ -24,10 +24,12 @@ class Query extends Method
 	protected function _parseResponse( $response ) {
 		// add to cache
 		$ids = array();
+		$model_class = $this->_model_class;
+		$id_field = $model_class::getIdField();
 		foreach ( $response['entries'] as $arr ) {
-			if (!isset($arr['id'])) continue;
-			$ids[] = $arr['id'];
-			Api::getInstance()->getCacheManager()->set($arr['id'] . $this->_cache_each, $arr, $this->_model_class);
+			if (!isset($arr[$id_field])) continue;
+			$ids[] = $arr[$id_field];
+			Api::getInstance()->getCacheManager()->set($arr[$id_field] . $this->_cache_each, $arr, $this->_model_class);
 		}
 
 		// cache ids

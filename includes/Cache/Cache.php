@@ -11,7 +11,7 @@ interface Cache
      * @param array|null $config
      * @return bool
      */
-    public function initiate( array $config=null );
+    public function initiate( ?array $config=null );
 
     /**
      * Create new entry in the cache only if the key does not exist in the cache.
@@ -57,5 +57,5 @@ interface Cache
      * @param array|null $config
      * @return bool
      */
-    public static function isViableDefaultCacheType(array $config=null);
+    public static function isViableDefaultCacheType(?array $config=null);
 }

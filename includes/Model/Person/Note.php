@@ -6,11 +6,14 @@ use Arctic\Model;
 
 /**
  * Class Note
- * @property int $personid
- * @property int $id
+ * A staff note on a person.
+ * @property-read int $personid
+ * @property-read int $id
  * @property string $note
- * @property string $createdon
- * @property string $modifiedon
+ * @property bool $highpriority
+ * @property-read string $createdon Date and time in the installation's time zone.
+ * @property-read string $modifiedon Date and time in the installation's time zone.
+ * @property-read bool $deleted
  */
 class Note extends Model
 {

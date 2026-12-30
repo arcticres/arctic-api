@@ -7,14 +7,14 @@ use Arctic\Model;
 /**
  * Class Country
  * Read only!
- * @property int $id
- * @property string $name
- * @property string $twodigitcode
- * @property string $threedigitcode
- * @property string $numericcode
- * @property string $phonecode
- * @property string $postalcodemask
- * @property string $phonenumbermask
+ * @property-read int $id
+ * @property-read string $name
+ * @property-read string $twodigitcode
+ * @property-read string $threedigitcode
+ * @property-read string $numericcode
+ * @property-read string $phonecode
+ * @property-read string $postalcodemask
+ * @property-read string $phonenumbermask
  */
 class Country extends Model
 {

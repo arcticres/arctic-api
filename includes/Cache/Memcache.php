@@ -13,7 +13,7 @@ class Memcache implements Cache
      */
     private $_mc;
 
-    public function initiate( array $config=null ) {
+    public function initiate( ?array $config=null ) {
         if (!class_exists('Memcache')) return false;
 
         // default configuration
@@ -84,7 +84,7 @@ class Memcache implements Cache
         $this->_mc->delete($this->_prefix . $key);
     }
 
-    public static function isViableDefaultCacheType(array $config=null) {
+    public static function isViableDefaultCacheType(?array $config=null) {
         return false;
     }
 }

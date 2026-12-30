@@ -45,7 +45,7 @@ class Manager
         }
     }
 
-    public function __construct($cache_type=null, array $cache_config=null) {
+    public function __construct($cache_type=null, ?array $cache_config=null) {
         // allow condensed format [type => "", ...]
         if (is_array($cache_type)) {
             // merge condensed format

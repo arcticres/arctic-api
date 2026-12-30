@@ -26,7 +26,7 @@ class Method
 	 */
 	protected $_model;
 
-	public function __construct( $type , $method=Api::METHOD_GET , $uri=null , array $argument_mapping=null ) {
+	public function __construct( $type , $method=Api::METHOD_GET , $uri=null , ?array $argument_mapping=null ) {
 		$this->_type = $type;
 		$this->_method = $method;
 		$this->_uri = $uri;
